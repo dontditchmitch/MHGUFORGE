@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+Data/mhgu-data.json
+Data/mhgu-data.json.tmp
+Data/source-cache/
+release/
