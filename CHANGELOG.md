@@ -176,3 +176,74 @@
 - Increased launcher readiness wait to 15 minutes to accommodate first-run source synchronization.
 
 - Retargeted the application to .NET 10 LTS because .NET 8 reached end of support on November 10, 2026.
+
+---
+
+# Earlier release notes (moved from the README)
+
+### v5.28 RC1 release-candidate hardening
+
+- Monster hitzone detail tables are now generated only when an individual table is expanded. The initial monster catalog view renders compact summaries instead of building every hidden table in the DOM.
+- Source repository ZIPs stream to the staging cache on disk and are read from that file. This avoids holding a second full archive byte array in memory during first-run import; the importer still retains parsed source text while normalizing the catalog.
+- JSON API responses use ASP.NET Core response compression.
+- Data storage uses the adjacent `Data` directory when writable and falls back to the current Windows user's LocalAppData directory when the application folder is protected.
+- Added a self-contained Windows x64 single-file publish profile and `Publish-Portable-Windows.ps1` packaging script. Trimming is disabled to preserve reflection-based JSON serialization compatibility.
+- Launcher health-check wait increased to 15 minutes to match the three sequential source-download timeouts.
+
+### v5.16 layout updates
+- Centered and aligned the build-priority control with the optimizer filters.
+- Kept Monster Matchup & Weapon Finder in a dedicated desktop side rail, with compact single-column weapon cards.
+- Combined monster filtering and selection into one searchable text field with native suggestions; removed the separate monster filter bar.
+- Preserved purpose-specific skill, decoration, armor-piece, and armor-database searches.
+
+
+### v5.17 layout updates
+- Combined each armor slot's search and selection into one searchable field with suggestions. Selecting a result equips the piece; clearing the field removes that slot's selection.
+- Removed the redundant visible Build Priority caption while keeping the priority selector accessible to assistive technology.
+
+
+### v5.18 talisman workspace and compact optimizer toggle
+- Reduced the optimizer's “Include talismans & decorations” control to a compact, centered checkbox chip with a small hit target that remains usable on narrow screens.
+- Added a dedicated Talisman Vault tab for managing personal talisman records, filtering by name, slots and skill tree, inspecting skill contributions, and equipping a talisman directly into Hunt Workspace.
+- Added a read-only view of the imported charm roll tiers and talisman labels. The four stored values are shown in source order without assigning undocumented meanings to them.
+- Clarified that the imported charm roll reference is not a generated inventory of talismans owned by the player; personal talisman records remain user-entered and locally editable.
+- Kept talisman records connected to build summaries, skill attribution, saved builds and optimizer gear search.
+
+
+### v5.19 compact equipment slots
+- Empty armor slots now render as compact search rows without an empty skill-detail panel.
+- Equipping an armor piece expands only that slot to show its skill-point contributions; clearing it returns the slot to its compact state.
+- Reduced the optimizer's talisman/decorations toggle footprint while keeping its label and checkbox easy to click.
+
+
+### v5.22 compact weapon selection and hunt target
+- The separate weapon and hunt-target dropdown row has been removed from above the builder.
+- A compact searchable weapon picker appears above the armor slots. Selecting a weapon filters armor compatibility and syncs its class to Monster Matchup.
+- The Monster Matchup monster field is the only hunt-target selector; saved builds restore their target there.
+
+### v5.22 automatic hunter compatibility
+- Removed the separate Hunter Type and Armor Gender controls from Hunt Workspace and removed the redundant hunter-type selectors from optimizer/theorycraft filters.
+- Weapon class now determines Blademaster vs Gunner automatically; without a selected weapon, armor search starts broad and narrows to the hunter type of the first selected specific armor piece.
+- Armor search suggestions identify hunter type and gender. Gender-specific armor options automatically stay consistent with the first selected gender-specific piece; universal pieces remain available to both.
+- Optimizer and Theorycraft search both gender variants as separate legal build pools rather than mixing male/female armor pieces.
+- Saved builds retain inferred hunter-type and gender metadata, and old saved builds continue to load by their armor and weapon IDs.
+
+
+### v5.25 streamlined build gear and automatic decorations
+
+- Removed duplicate Monster Matchup & Weapon Finder heading text.
+- Replaced the redundant Optional build gear heading with a dedicated Talisman section.
+- Removed the manual decoration search and quantity picker from the Set Builder.
+- Decorations are now automatically selected to close gaps toward the user's desired skill activation thresholds, respecting available sockets.
+- Skill contribution details identify the decorations supplying points.
+- The optimizer's gear toggle now controls talisman inclusion; decoration fitting remains automatic.
+
+
+### v5.26 armor acquisition details
+
+Armor hover cards now include the Smithy forge route, zenny cost, and the piece-specific crafting materials from the MHGU LookUp armor catalog. The armor catalog is imported during the existing first-run LookUp archive sync and stored locally; no additional repository request is made. Exact quest unlock locations are not claimed when the source data does not provide them.
+
+
+### v5.27 armor database search
+
+The armor search accepts armor names, armor set/monster names, skill-tree names, and exact or partial activation-tier names from the imported skill ladder (such as Attack Up (S) and Attack Up (L)). Tier searches resolve to their underlying skill tree and list armor pieces that contribute points to that tree. This is a contribution search, not a claim that an individual piece activates the full skill.
