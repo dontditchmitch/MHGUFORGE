@@ -1,4 +1,178 @@
+## 6.2 RC25 — Browser icon refinement
+- Replaced the shield/lettermark browser favicon with a compact Monster Hunter-style greatsword icon.
+- Kept the existing browser title, application metadata, and dark browser theme color.
+
+## 6.2 RC25 — Saved Sets, Wishlist, and Talisman Vault
+
+- Added a dedicated Saved Sets tab with load and delete actions.
+- Saved builds now carry a per-build wishlist generated from selected armor, weapon, talisman, and decorations.
+- Wishlist checkboxes persist obtained status and show outstanding items plus completion percentage.
+- Preserved the RC23 theme options and armor layout improvements.
+- Talisman Vault retains owned-talisman CRUD, equip-to-builder integration, slot/skill filters, and read-only imported charm-roll reference tables.
+
+## 6.2 RC23 — Armor Database sub-tabs
+
+- Added Armor Inventory and Armor Sets sub-tabs, matching the Weapon Database navigation pattern.
+- Added source-defined armor-set grouping using the imported set name, rank, rarity, hunter type, and gender; records without an explicit set name remain in Armor Inventory rather than being guessed into a set.
+- Added set-level combined defense, resistances, decoration slots, and summed skill points, with level-aware defense totals.
+- Added five-slot piece breakdowns and an Equip set action for complete five-piece sets. Partial source sets remain viewable but cannot be equipped as complete sets.
+- Reused armor search, rank, rarity, and upgrade-level filters across both views; the individual armor-slot filter is limited to Armor Inventory.
+- Kept the shared warm-iron / dark-leather / antique-brass visual language and responsive layout.
+
+## 6.2 RC22 — Monster Matchup moved into Weapon Database
+
+- Moved Monster Matchup & Weapon Finder out of Hunt Workspace into its own Weapon Database sub-tab beside Inventory and Upgrade Tree.
+- Kept the existing monster selection, weapon class/rank/sort controls, matchup recommendations, hitzone details, and monster catalog intact.
+- Hid weapon inventory filters while the Monster Matchup sub-tab is active; retained them for Inventory and Upgrade Tree.
+- Preserved the existing build integration: choosing a recommended weapon still adds it to Hunt Workspace, and the selected monster remains available to build summaries and saved loadouts.
+- Hunt Workspace now uses its full width without the former matchup side rail.
+
+## 6.2 RC21 — application-wide visual cohesion
+- Standardized surfaces, inventory wells, borders, controls, buttons, typography, metadata, hover states, and responsive spacing across Hunt Workspace, Talisman Vault, Armor, Weapons, Skills, Monster Matchup, and Data Sync.
+- Reconciled older green/grey component styling with the warm iron, dark leather, and antique brass theme while retaining semantic positive/negative skill colors.
+- Removed the accidentally nested prior-work directory from the source package.
+
+## 6.2 RC20 — simplify weapon actions
+- Replaced the redundant **Inspect** action on weapon inventory cards with **View tree**; the existing weapon tooltip and card details remain the inspection surface.
+- Removed the duplicate View tree action from inventory cards so each weapon has one clear tree-navigation action.
+- Removed the separate weapon inspection panel and its unused rendering/handlers.
+- Removed Inspect from upgrade-tree nodes; tree nodes retain Focus tree and Use in build.
+
+# Changelog
+
+## 6.2 RC20
+- Changed the Upgrade Tree tab to show only the selected weapon's lineage: its base weapon, the selected weapon, and all upgrades branching from that selection. Unrelated weapon trees are no longer shown.
+- Added a **View tree** action to inventory cards and a **Focus tree** action to tree nodes, so players can choose or change the selected weapon directly.
+- Preserved clickable previous-weapon navigation, inspection, build selection, and acquisition/material details within the focused tree.
+- Highlighted the selected weapon in the tree.
+
+## 6.2 RC20 — weapon database sub-tabs
+- Moved Upgrade tree into its own Weapon Database sub-tab, reusing the existing Upgrade tree button.
+- Inventory and tree now render in mutually exclusive tab panels instead of stacking vertically in the page flow.
+- Added accessible tab semantics, arrow-key navigation, and explicit hidden-panel styling.
+
+## 6.2 RC17 — interactive weapon lineage
+- Added previous-weapon and next-upgrade links to weapon hover panels, with direct navigation into the relevant weapon-tree node.
+- Made the contextual hover panel interactive and keyboard accessible instead of pointer-transparent; it remains open while the cursor moves into its controls.
+- Added lineage access to inventory cards, tree nodes, Hunt Workspace weapon picker, and matchup weapon results.
+- Preserved full weapon-tree hierarchy, per-level filtering, inspection, and build selection actions.
+
+## 6.2 RC17 — progression-aware equipment catalogs
+
+- Weapon inventory now expands every source-recorded weapon level, retaining level-specific raw, affinity, element, slots, and defense values.
+- Added weapon filters for rank, rarity, and level, plus level/rarity sorting.
+- Upgrade-tree view keeps its full parent/child structure while highlighting nodes that match the selected rank, rarity, level, or search.
+- Armor database adds rarity and armor-upgrade-level filters and displays defense at the selected level.
+- Existing local armor catalogs read their saved source snapshot for level-by-level defense values; no new upstream request is required.
+- Kept exact weapon-level IDs usable by Hunt Workspace and saved builds.
+
+## 6.2 RC15 — restore weapon tree hierarchy
+- Rebuild parent/child edges from both `from` and `into` weapon source relationships so missing or incomplete forward links no longer flatten or hide upgrade branches.
+- Keep the immediate previous-weapon link and make it scroll to and briefly highlight the parent node.
+- Retain the clean root presentation without a BASE WEAPON label.
+
+## 6.2 RC14 — remove redundant base-weapon label
+- Weapon tree nodes with no recorded predecessor now show no lineage label; their position as a root node communicates that they start the tree.
+- Retained clickable immediate-predecessor links for weapons that have a recorded parent.
+
+## 6.2 RC13 — concise weapon lineage and inventory-style hover cards
+- Removed the full forge and upgrade material breakdown from weapon hover descriptions; recipe and material details remain in the expandable Acquisition & Materials panel.
+- Weapon tree nodes now show only their immediate previous weapon, with a link that jumps back to that weapon's node. Weapons without a recorded parent are marked BASE WEAPON.
+- Restyled all contextual hover information with a framed, layered metal-and-leather inventory treatment, a highlighted item title, improved contrast, and viewport-aware positioning.
+- Preserved source-backed forge recipes, upgrade material costs, weapon descriptions, and the existing tree structure.
+- Validation: JavaScript syntax, HTML structure/IDs, CSS brace balance, and ZIP integrity checked. .NET compilation and live browser interaction remain outstanding.
+
+## 6.2 RC11 — streamlined interface copy
+- Removed optimizer introduction and ranking disclaimer blocks from Hunt Workspace.
+- Removed the Hunter Inventory / Equipment Grid heading above the vertical equipment stack.
+- Removed redundant skill activation, decoration-fitting, and Monster Matchup explanations from the main workspace.
+- Kept concise empty states and all functional controls, labels, status results, and data details.
+
+## 6.2 RC10 — skill role filters and streamlined skill cards
+- Added independent Attack and Support skill filters alongside positive/negative activation filters.
+- Added visible role badges to skill activation cards; classifications use imported skill names and effect text and leave unclassified entries as Other.
+- Removed skill-search placeholder copy and redundant explanatory/footer text.
+- Renamed the skill action to “Add to build”.
+
+## 6.2 RC10 — activation-level skill search and progressive optimizer fallback
+- Split the Skill Database into individual activation-level inventory cards, so tiers such as Gathering +1 and Gathering +2 can each be searched directly.
+- Skill Database search now matches the exact activation name, skill tree, point threshold, and recorded tier description; positive and negative activations remain independently discoverable.
+- Build-around actions target the selected positive activation level rather than defaulting to the first tier.
+- Hunt Workspace skill search now suggests activation levels (not only skill-tree names), and selecting a different level replaces the previous target for that same tree.
+- Optimizer first searches for the exact requested activation levels. If no complete build exists, it progressively lowers requested skills to the next lower positive activation tier before reporting no match.
+- Results clearly identify lowered activation levels while leaving the user's original requested targets unchanged.
+- Existing armor, decoration, talisman, weapon, and saved-build data structures remain unchanged.
+
+## 6.2 RC8 — dedicated skill database
+- Added a dedicated Skill Database tab alongside Armor and Weapon Database.
+- Added local search across skill-tree names, activation names, point thresholds, and recorded effects.
+- Added filters for positive activation levels, negative activation levels, and trees with a recorded effect, plus alphabetical and activation-count sorting.
+- Skill reference cards display source-provided effect descriptions and the complete recorded activation ladder, including point thresholds and tier descriptions.
+- Added a “Build around skill” action that adds the selected skill to Hunt Workspace desired skills and opens the builder.
+- Skill records remain source-controlled and read-only; no undocumented effects or activation levels are fabricated.
+
+## 6.2 RC7 — game-like vertical equipment inventory
+- Replaced the wide five-column armor selection grid with a single vertical equipment stack: weapon first, followed by Head, Chest, Arms, Waist, and Legs.
+- Styled each slot as a framed inventory item on a recessed square grid, with compact slot labels, focused search fields, and skill/decorations attached to their corresponding armor cells.
+- Removed repeated armor-loadout headings, optional/filter helper copy, and per-slot match-count clutter so the inventory itself is the focus.
+- Preserved the existing equipment selection handlers, weapon compatibility filtering, skill calculations, decoration fitting, talisman handling, build saving, and Monster Matchup.
+- Validation: JavaScript syntax, CSS brace balance, HTML ID uniqueness, and ZIP integrity. C# compilation and live visual/browser testing remain unverified without the .NET SDK and a browser runtime.
+
+## 6.2 RC6 — Tarkov-inspired Hunt Workspace layout
+- Reorganized the Hunt Workspace into a clean five-slot armor grid with separate weapon selection, responsive slot cards, and a more legible equipment summary.
+- Expanded the workspace canvas so the five equipment slots have usable width; kept Monster Matchup below the loadout on narrow and wide screens for consistent alignment.
+- Preserved the existing armor search, weapon selection, skill calculations, decoration fitting, talisman handling, saved builds, and matchup logic.
+
+## 6.2 RC5 — complete monster matchup portraits
+- Hardened the monster artwork endpoint with known display-name aliases and alternate filename normalization before falling back to the shared question-mark portrait.
+- The matchup search detail and monster catalog now retain a framed portrait tile when a named portrait cannot be resolved instead of hiding the image.
+- Added accessible portrait alt text and consistent framed portrait styling across the matchup and catalog views.
+- Kept artwork lazy-loaded and cached outside the portable application directory.
+
+## 6.2 RC4 — rarity-aware armor art and weapon image framing
+
+- Added the source armor rarity value to each imported armor record and passed it to the on-demand artwork endpoint. Rarity-specific armor icons are requested first, with the existing slot icon as a fallback.
+- Existing local catalogs without armor rarity trigger a one-time catalog refresh so rarity-specific armor artwork can be populated; personal armor entries are retained by the sync merge.
+- Reworked weapon inventory artwork frames so images scale proportionally inside a fixed square border without clipping or overflowing. Applied consistent contain-fit sizing to weapon tree and inspection images.
+- Kept artwork lazy-loaded and cached outside the portable application folder.
+
+## 6.2 RC4 — weapon artwork and armor search polish
+
+- Corrected weapon artwork resolution to use the Collection Tracker's documented rarity-specific equipment icon files (`assets/icons/icon_{class}_r{rarity}.png`, with rarity 11 mapped to `_rX`).
+- Added a fallback to the verified weapon-class glyph when a rarity-specific icon is unavailable; the same resolution is used in inventory cards, weapon tree nodes, and inspection.
+- Kept all artwork lazy-loaded and cached outside the application folder; rarity-specific cache entries are separate so icons cannot collide across rarity tiers.
+- Removed the decorative diamond overlay from Armor Database equipment cards so the search results remain clean and readable.
+
+## 6.2 RC2 — Monster Hunter visual pass and optional artwork cache
+
+- Added on-demand monster portraits, weapon-class glyphs, and armor-slot insignias sourced from the existing MHGU Collection Tracker asset host.
+- Added a local artwork cache under `%LOCALAPPDATA%\\MHGUForge\\Cache\\Images`, separate from the portable application folder.
+- Artwork loads lazily as cards appear; the initial three-repository data sync does not download images.
+- Cache is capped at 100 MB and refreshes entries after 30 days; previously cached images can be used offline.
+- Added graceful fallbacks when an upstream image is missing or unavailable.
+- Updated the interface with a warmer Guild Hall / Smithy visual language: dark iron, leather, brass, ember accents, framed panels, and stronger game-style visual hierarchy.
+- Updated monster matchup and monster catalog cards to show portraits; weapon inventory, inspection, and upgrade-tree views now show class glyphs.
+- Added artwork provenance and license notices in `ASSET-NOTICES.md`.
+
+## v6.2 RC1 — development test runner correction
+- Isolated the 6.2 RC1 development instance from older 5.8 RC processes with a version-specific mutex.
+- Moved the development runner to 127.0.0.1:5181 so it cannot attach to an older server on port 5180.
+- Disabled the application's automatic browser launch for runner-started sessions; the batch file opens exactly one tab only after the 6.2 RC1 health check succeeds.
+- Removed the risk of the launcher and application each opening a browser window.
+
+## v6.2 RC1 — weapon upgrade tree navigation
+
+- Added an Inventory / Upgrade tree view switch to the Weapon Database.
+- Added per-class tree browsing, using the source catalog's recorded `from.row` and `into[].row` links rather than inferred name or stat similarity.
+- Added branch visualization for weapon upgrade paths, including branching upgrades and source nodes whose parent is not present in the imported catalog.
+- Added inspect and Use in Build actions to each tree node.
+- Kept the existing inventory search, filters, sorting, paging, inspection panel, and build integration.
+- Tree nodes show the highest imported level for each source weapon row; the importer remains unchanged and its source archive retains the full level-by-level records.
+- Updated application, launcher, export, health endpoint, and portable package version labels to 6.2 RC1.
+
 ## v5.28 RC2 (unreleased)
+- Added a dedicated Weapon Database tab beside Armor Database with searchable, filterable inventory tiles for the complete locally imported weapon catalog across all weapon classes.
+- Added weapon inspection details and one-click transfer of a selected weapon into Hunt Workspace; large result sets render in batches for responsiveness.
 - Removed the unused Theorycraft Lab, Compare Builds, Loadouts, Damage Lab and Data Workshop panels and their code.
 - API hardening: only 127.0.0.1/localhost hosts accepted; cross-origin and non-JSON writes rejected.
 - Publish output no longer includes Data/ or release/ content.
@@ -177,73 +351,27 @@
 
 - Retargeted the application to .NET 10 LTS because .NET 8 reached end of support on November 10, 2026.
 
----
+## 1.0 — Armor inventory presentation polish
 
-# Earlier release notes (moved from the README)
+- Refined the Armor Database tiles to read as individual equipment items in a dark RPG/tactical inventory, using CSS-only metallic framing, layered item wells, and a geometric equipment medallion.
+- Standardized square tile proportions and responsive inventory-cell sizing; retained the existing armor data, search, filters, tooltips, and skill-point rendering.
+- Added restrained hover emphasis and keyboard-focus visibility. No generated images, external artwork, or new runtime dependencies were added.
 
-### v5.28 RC1 release-candidate hardening
-
-- Monster hitzone detail tables are now generated only when an individual table is expanded. The initial monster catalog view renders compact summaries instead of building every hidden table in the DOM.
-- Source repository ZIPs stream to the staging cache on disk and are read from that file. This avoids holding a second full archive byte array in memory during first-run import; the importer still retains parsed source text while normalizing the catalog.
-- JSON API responses use ASP.NET Core response compression.
-- Data storage uses the adjacent `Data` directory when writable and falls back to the current Windows user's LocalAppData directory when the application folder is protected.
-- Added a self-contained Windows x64 single-file publish profile and `Publish-Portable-Windows.ps1` packaging script. Trimming is disabled to preserve reflection-based JSON serialization compatibility.
-- Launcher health-check wait increased to 15 minutes to match the three sequential source-download timeouts.
-
-### v5.16 layout updates
-- Centered and aligned the build-priority control with the optimizer filters.
-- Kept Monster Matchup & Weapon Finder in a dedicated desktop side rail, with compact single-column weapon cards.
-- Combined monster filtering and selection into one searchable text field with native suggestions; removed the separate monster filter bar.
-- Preserved purpose-specific skill, decoration, armor-piece, and armor-database searches.
+## 1.0 UI — Shared Inventory Styling
+- Extended the Armor Database's dark, recessed inventory visual language across Hunt Workspace, Talisman Vault, and Data Sync.
+- Standardized framed module surfaces, border treatments, inset backgrounds, and aligned result collections.
+- Applied consistent hover lift, gold edge emphasis, pressed feedback, and keyboard focus indicators to controls and interactive result tiles.
+- Styled talisman cards and sync statistics as distinct inventory/reference cells while preserving existing content and application behavior.
+- Added responsive adjustments and reduced-motion handling.
 
 
-### v5.17 layout updates
-- Combined each armor slot's search and selection into one searchable field with suggestions. Selecting a result equips the piece; clearing the field removes that slot's selection.
-- Removed the redundant visible Build Priority caption while keeping the priority selector accessible to assistive technology.
+## 6.2 RC25 — Charm-table talisman optimizer integration
+- Added an optimizer filter to include or exclude theoretical talisman candidates derived from the imported charm roll tables.
+- Skill-build search now evaluates matching charm-table values alongside user-owned talismans.
+- Optimizer results identify the source tier and source value position; the UI does not invent socket counts or reinterpret the four source values.
+- Added a direct action to create a talisman-hunt entry in Saved Sets & Wishlist, with the charm-table candidate preserved as a target until obtained.
+- Existing owned talismans remain distinct from read-only charm-table reference candidates.
 
-
-### v5.18 talisman workspace and compact optimizer toggle
-- Reduced the optimizer's “Include talismans & decorations” control to a compact, centered checkbox chip with a small hit target that remains usable on narrow screens.
-- Added a dedicated Talisman Vault tab for managing personal talisman records, filtering by name, slots and skill tree, inspecting skill contributions, and equipping a talisman directly into Hunt Workspace.
-- Added a read-only view of the imported charm roll tiers and talisman labels. The four stored values are shown in source order without assigning undocumented meanings to them.
-- Clarified that the imported charm roll reference is not a generated inventory of talismans owned by the player; personal talisman records remain user-entered and locally editable.
-- Kept talisman records connected to build summaries, skill attribution, saved builds and optimizer gear search.
-
-
-### v5.19 compact equipment slots
-- Empty armor slots now render as compact search rows without an empty skill-detail panel.
-- Equipping an armor piece expands only that slot to show its skill-point contributions; clearing it returns the slot to its compact state.
-- Reduced the optimizer's talisman/decorations toggle footprint while keeping its label and checkbox easy to click.
-
-
-### v5.22 compact weapon selection and hunt target
-- The separate weapon and hunt-target dropdown row has been removed from above the builder.
-- A compact searchable weapon picker appears above the armor slots. Selecting a weapon filters armor compatibility and syncs its class to Monster Matchup.
-- The Monster Matchup monster field is the only hunt-target selector; saved builds restore their target there.
-
-### v5.22 automatic hunter compatibility
-- Removed the separate Hunter Type and Armor Gender controls from Hunt Workspace and removed the redundant hunter-type selectors from optimizer/theorycraft filters.
-- Weapon class now determines Blademaster vs Gunner automatically; without a selected weapon, armor search starts broad and narrows to the hunter type of the first selected specific armor piece.
-- Armor search suggestions identify hunter type and gender. Gender-specific armor options automatically stay consistent with the first selected gender-specific piece; universal pieces remain available to both.
-- Optimizer and Theorycraft search both gender variants as separate legal build pools rather than mixing male/female armor pieces.
-- Saved builds retain inferred hunter-type and gender metadata, and old saved builds continue to load by their armor and weapon IDs.
-
-
-### v5.25 streamlined build gear and automatic decorations
-
-- Removed duplicate Monster Matchup & Weapon Finder heading text.
-- Replaced the redundant Optional build gear heading with a dedicated Talisman section.
-- Removed the manual decoration search and quantity picker from the Set Builder.
-- Decorations are now automatically selected to close gaps toward the user's desired skill activation thresholds, respecting available sockets.
-- Skill contribution details identify the decorations supplying points.
-- The optimizer's gear toggle now controls talisman inclusion; decoration fitting remains automatic.
-
-
-### v5.26 armor acquisition details
-
-Armor hover cards now include the Smithy forge route, zenny cost, and the piece-specific crafting materials from the MHGU LookUp armor catalog. The armor catalog is imported during the existing first-run LookUp archive sync and stored locally; no additional repository request is made. Exact quest unlock locations are not claimed when the source data does not provide them.
-
-
-### v5.27 armor database search
-
-The armor search accepts armor names, armor set/monster names, skill-tree names, and exact or partial activation-tier names from the imported skill ladder (such as Attack Up (S) and Attack Up (L)). Tier searches resolve to their underlying skill tree and list armor pieces that contribute points to that tree. This is a contribution search, not a claim that an individual piece activates the full skill.
+## 6.2 RC25 — Browser identity polish
+- Added a custom MHGU Forge shield favicon for the browser tab.
+- Set a concise browser title, application name, description, and browser theme color.

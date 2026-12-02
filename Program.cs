@@ -3,12 +3,11 @@ using System.Text;
 using System.Text.Json;
 using System.IO.Compression;
 
-// Single instance: a second launch just opens the browser to the copy that is already running.
-var instanceLock = new Mutex(true, @"Local\MHGUForge-single-instance", out var isFirstInstance);
+// 6.2 RC23 development instance: isolated from older installed builds such as 5.8 RC.
+var instanceLock = new Mutex(true, @"Local\MHGUForge-6.2-RC23-single-instance", out var isFirstInstance);
 if (!isFirstInstance)
 {
-    if (!args.Any(a => a.Equals("--no-browser", StringComparison.OrdinalIgnoreCase)))
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("http://127.0.0.1:5180") { UseShellExecute = true }); } catch { }
+    // A second launch of this same RC must not open another browser window.
     return;
 }
 // There is no console window, so unexpected crashes are written to %LOCALAPPDATA%\MHGUForge\error.log.
@@ -110,7 +109,128 @@ void PreserveCanonicalData(GameData incoming, GameData current)
 app.UseResponseCompression();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+// Artwork is fetched only when a visible card asks for it. The original application
+// bundle stays small; successful responses are retained outside the install folder.
+var imageCacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MHGUForge", "Cache", "Images");
+var imageHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+imageHttp.DefaultRequestHeaders.UserAgent.ParseAdd("MHGU-Forge/6.2-RC23 (optional artwork cache)");
+async Task<IResult> CachedImage(string cacheName, string url, string mime)
+{
+    Directory.CreateDirectory(imageCacheDir);
+    var safeName = string.Concat(cacheName.Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.'));
+    if (string.IsNullOrWhiteSpace(safeName)) return Results.BadRequest();
+    var path = Path.Combine(imageCacheDir, safeName);
+    try
+    {
+        if (File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) < TimeSpan.FromDays(30))
+        {
+            File.SetLastAccessTimeUtc(path, DateTime.UtcNow);
+            return Results.File(await File.ReadAllBytesAsync(path), mime, enableRangeProcessing: false);
+        }
+        using var response = await imageHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        if (!response.IsSuccessStatusCode) return File.Exists(path) ? Results.File(await File.ReadAllBytesAsync(path), mime) : Results.NotFound();
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        if (bytes.Length is < 16 or > 1_500_000) return Results.NotFound();
+        var mediaType = response.Content.Headers.ContentType?.MediaType ?? "";
+        if (!mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) return File.Exists(path) ? Results.File(await File.ReadAllBytesAsync(path), mime) : Results.NotFound();
+        await File.WriteAllBytesAsync(path, bytes);
+        // Keep the cache bounded; remove least-recently-used files above 100 MB.
+        var files = new DirectoryInfo(imageCacheDir).GetFiles().OrderBy(f => f.LastAccessTimeUtc).ToList();
+        long total = files.Sum(f => f.Length);
+        foreach (var old in files)
+        {
+            if (total <= 100L * 1024 * 1024) break;
+            if (old.FullName.Equals(path, StringComparison.OrdinalIgnoreCase)) continue;
+            total -= old.Length;
+            try { old.Delete(); } catch { }
+        }
+        return Results.File(bytes, mime, enableRangeProcessing: false);
+    }
+    catch (HttpRequestException) { return File.Exists(path) ? Results.File(await File.ReadAllBytesAsync(path), mime) : Results.NotFound(); }
+    catch (TaskCanceledException) { return File.Exists(path) ? Results.File(await File.ReadAllBytesAsync(path), mime) : Results.NotFound(); }
+}
+app.MapGet("/api/assets/monster", async (string name) =>
+{
+    // Monster Info uses canonical game names while the portrait pack has a few
+    // abbreviated labels. Try the known aliases first, then safe filename variants.
+    var aliases = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["S. Ceanataur"] = ["Shogun Ceanataur"],
+        ["G. Magala"] = ["Gore Magala"],
+        ["Y. Garuga"] = ["Yian Garuga"],
+        ["K. Daora"] = ["Kushala Daora"],
+        ["Forbidden"] = ["Question Mark"],
+        ["Ahtal-Neset"] = ["Ahtal-Ka"],
+        ["Ahtal Neset"] = ["Ahtal-Ka"],
+        ["Shah Dalamadur"] = ["Dalamadur"],
+        ["White Fatalis"] = ["Old Fatalis"],
+        ["Fatalis (Old) "] = ["Old Fatalis"]
+    };
+    var requested = (name ?? string.Empty).Trim();
+    if (requested.Length is < 1 or > 100 || requested.Any(c => !(char.IsLetterOrDigit(c) || c is ' ' or '.' or '-' or '\'' or '(' or ')' or ',' or '!' or '&')))
+        return Results.BadRequest();
+
+    static string Slug(string value) => value.Trim().Replace(' ', '_');
+    var candidates = new List<string>();
+    if (aliases.TryGetValue(requested, out var mapped)) candidates.AddRange(mapped);
+    candidates.Add(requested);
+    // Some source names include punctuation that is omitted in the artwork filenames.
+    candidates.Add(requested.Replace("'", string.Empty));
+    candidates.Add(requested.Replace(".", string.Empty));
+    candidates.Add(requested.Replace("-", "_"));
+    candidates.Add(requested.Replace(" ", "_"));
+
+    foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+    {
+        var slug = Slug(candidate);
+        var url = $"https://armoredraven17.github.io/mhgu-collection-tracker/assets/MonsterIcons/MHGU-{Uri.EscapeDataString(slug)}_Icon.webp";
+        var result = await CachedImage($"monster-{slug}.webp", url, "image/webp");
+        if (result is not IStatusCodeHttpResult status || status.StatusCode != StatusCodes.Status404NotFound)
+            return result;
+    }
+
+    // Always return a real portrait tile rather than hiding a broken image element.
+    return await CachedImage("monster-Question_Mark.webp",
+        "https://armoredraven17.github.io/mhgu-collection-tracker/assets/MonsterIcons/MHGU-Question_Mark_Icon.webp", "image/webp");
+});
+app.MapGet("/api/assets/armor-icon", async (string slot, int rarity = 0) =>
+{
+    var slugs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    { ["head"] = "armor_head", ["chest"] = "armor_body", ["arms"] = "armor_arms", ["waist"] = "armor_waist", ["legs"] = "armor_legs" };
+    if (!slugs.TryGetValue(slot, out var slug) || rarity is < 0 or > 11) return Results.BadRequest();
+    if (rarity > 0)
+    {
+        var suffix = rarity >= 11 ? "_rX" : $"_r{rarity}";
+        var rarityUrl = $"https://armoredraven17.github.io/mhgu-collection-tracker/assets/icons/icon_{slug}{suffix}.png";
+        var rarityResult = await CachedImage($"armor-{slot.ToLowerInvariant()}{suffix}.png", rarityUrl, "image/png");
+        if (rarityResult is not IStatusCodeHttpResult rarityStatus || rarityStatus.StatusCode != 404)
+            return rarityResult;
+    }
+    // Keep the slot glyph as a resilient fallback if a rarity-specific source file is absent.
+    var url = $"https://armoredraven17.github.io/mhgu-collection-tracker/assets/icons/icon_{slug}.png";
+    return await CachedImage($"armor-{slot.ToLowerInvariant()}.png", url, "image/png");
+});
+app.MapGet("/api/assets/weapon-icon", async (string @class, int rarity = 0) =>
+{
+    // The tracker publishes the actual equipment glyphs under assets/icons using
+    // icon_{weapon-class}_r{rarity}.png (rarity 11 is _rX). Its separate
+    // assets/weapon-icons folder contains class-only glyphs, retained as fallback.
+    var classes = new HashSet<string>(StringComparer.Ordinal)
+    { "great_sword", "long_sword", "sword_and_shield", "dual_blades", "hammer", "hunting_horn", "lance", "gunlance", "switch_axe", "charge_blade", "insect_glaive", "light_bowgun", "heavy_bowgun", "bow" };
+    if (!classes.Contains(@class) || rarity is < 0 or > 11) return Results.BadRequest();
+    if (rarity > 0)
+    {
+        var suffix = rarity >= 11 ? "_rX" : $"_r{rarity}";
+        var itemUrl = $"https://armoredraven17.github.io/mhgu-collection-tracker/assets/icons/icon_{@class}{suffix}.png";
+        var itemResult = await CachedImage($"weapon-{@class}{suffix}.png", itemUrl, "image/png");
+        if (itemResult is not IStatusCodeHttpResult itemStatus || itemStatus.StatusCode != 404)
+            return itemResult;
+    }
+    var classUrl = $"https://armoredraven17.github.io/mhgu-collection-tracker/assets/weapon-icons/{@class}.png";
+    return await CachedImage($"weapon-class-{@class}.png", classUrl, "image/png");
+});
 app.MapGet("/api/data", async () => await Load());
+app.MapGet("/api/armor-levels", async () => Results.Ok(await MhguDataSync.ReadArmorDefenseLevelsAsync(dataDir)));
 app.MapPut("/api/data", async (GameData d) =>
 {
     // All imported reference catalogs are source-controlled. Normal app saves may update
@@ -200,7 +320,7 @@ app.MapPost("/api/sync", async () =>
         return (IResult)Results.Problem("Could not sync the MHGU source database: " + ex.Message + ". Your existing local database was not changed.", statusCode: 502);
     }
 });
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok", app = "MHGU Forge", version = "5.28-rc1" }));
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok", app = "MHGU Forge", version = "6.2-rc23" }));
 // Browser tabs ping this while open; when the last tab closes the app exits (see the watchdog below).
 app.MapPost("/api/heartbeat", (string id) => { tabEverSeen = true; openTabs[id] = DateTime.UtcNow; return Results.NoContent(); });
 app.MapPost("/api/closing", (string id) => { openTabs.TryRemove(id, out _); return Results.NoContent(); });
@@ -253,9 +373,9 @@ static bool IsCatalogReady(GameData d) => d.Sync.LastSyncedUtc is not null
     && d.Sync.UpstreamRequests == 3 && d.Sync.SourceFiles >= 21
     && d.Sync.ImportedArmor >= 500 && d.Sync.ImportedDecorations == 242 && d.Sync.ImportedSkillTrees == 205
     && d.Sync.ImportedWeapons >= 1400 && d.Sync.ImportedMonsters >= 120
-    && d.SkillTreeIds.Count == 205 && d.CharmTiers.Count == 4 && d.TalismanNames.Count == 10 && d.SoulSkills.Values.Sum(x => x.Count) == 65;
-// Standalone launch: default to 127.0.0.1:5180 and open the browser once the server is listening.
-// Pass --urls to choose another address, or --no-browser to skip opening a browser.
+    && d.Armor.Any(a => a.Rarity > 0) && d.SkillTreeIds.Count == 205 && d.CharmTiers.Count == 4 && d.TalismanNames.Count == 10 && d.SoulSkills.Values.Sum(x => x.Count) == 65;
+// Development launch: the test runner supplies an isolated URL and --no-browser.
+// Direct launches still default to 127.0.0.1:5180 and may open a browser unless --no-browser is supplied.
 if (app.Urls.Count == 0 && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_URLS"))
     && !args.Any(a => a.StartsWith("--urls", StringComparison.OrdinalIgnoreCase)))
     app.Urls.Add("http://127.0.0.1:5180");
@@ -334,7 +454,7 @@ public sealed class MhguDataSync
     private static HttpClient CreateClient()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromMinutes(4) };
-        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("MHGU-Forge", "5.28"));
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("MHGU-Forge", "6.2"));
         return c;
     }
 
@@ -563,6 +683,28 @@ public sealed class MhguDataSync
         return JsonDocument.Parse(payload);
     }
 
+    public static async Task<Dictionary<string, int[]>> ReadArmorDefenseLevelsAsync(string dataDir)
+    {
+        var path = Path.Combine(dataDir, "source-cache", "mhgu-data-sources", "data", "set-builder", "armor.js");
+        var result = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
+        if (!File.Exists(path)) return result;
+        using var document = ParseGlobal(await File.ReadAllTextAsync(path), "SB_ARMOR");
+        foreach (var slot in new[] { "head", "chest", "arms", "waist", "legs" })
+        {
+            var pieces = Get(document.RootElement, slot);
+            if (pieces.ValueKind != JsonValueKind.Object) continue;
+            foreach (var property in pieces.EnumerateObject())
+            {
+                var levelArray = Get(property.Value, "lv");
+                if (levelArray.ValueKind != JsonValueKind.Array || levelArray.GetArrayLength() == 0) continue;
+                var values = levelArray.EnumerateArray().Select(ScalarNumber).ToArray();
+                var maxLevel = Math.Clamp(Number(property.Value, "maxLv"), 1, values.Length);
+                result[$"sb-{slot}-{property.Name}"] = values.Take(maxLevel).ToArray();
+            }
+        }
+        return result;
+    }
+
     private static List<Weapon> ParseWeapons(JsonElement indexRoot, IReadOnlyDictionary<string, string> sourceFiles)
     {
         var classes = Get(indexRoot, "classes");
@@ -772,8 +914,8 @@ public sealed class MhguDataSync
                 output.Add(new ArmorPiece(stableId, name, char.ToUpperInvariant(slot[0]) + slot[1..], rank, hunterType,
                     Number(a, "slots"), defense, Resist(resist, 0), Resist(resist, 1), Resist(resist, 2), Resist(resist, 3), Resist(resist, 4),
                     primary.Key ?? "", primary.Value,
-                    "Imported from MHGU Set Builder catalog. Defense shown at the highest listed armor level; original level values are retained in source cache.",
-                    additional.Count > 0 ? additional : null, Text(a, "set"), ArmorUrl, "Unverified", gender, acquisitionByPiece.GetValueOrDefault($"{char.ToUpperInvariant(slot[0]) + slot[1..]}|{name}", "")));
+                    "Imported from MHGU Set Builder catalog. Level-specific defense values are retained for progression filtering.",
+                    additional.Count > 0 ? additional : null, Text(a, "set"), ArmorUrl, "Unverified", gender, acquisitionByPiece.GetValueOrDefault($"{char.ToUpperInvariant(slot[0]) + slot[1..]}|{name}", ""), rarity, levels.Take(maxLevel).ToArray(), maxLevel));
             }
         }
         return output;
@@ -945,7 +1087,7 @@ public sealed class SyncMetadata
     public DateTimeOffset? LastAttemptUtc { get; set; }
     public string LastError { get; set; } = "";
 }
-public record ArmorPiece(string Id, string Name, string Slot, string Rank, string HunterType, int Slots, int Defense, int Fire, int Water, int Thunder, int Ice, int Dragon, string SkillTree, int Points, string Notes = "", Dictionary<string, int>? SkillPoints = null, string SetName = "", string Source = "", string Verification = "Unverified", string Gender = "Both", string Acquisition = "");
+public record ArmorPiece(string Id, string Name, string Slot, string Rank, string HunterType, int Slots, int Defense, int Fire, int Water, int Thunder, int Ice, int Dragon, string SkillTree, int Points, string Notes = "", Dictionary<string, int>? SkillPoints = null, string SetName = "", string Source = "", string Verification = "Unverified", string Gender = "Both", string Acquisition = "", int Rarity = 0, int[]? DefenseLevels = null, int MaxLevel = 0);
 public record Monster(string Name, string Notes, string Weakness, string Element, string Status, string Confidence, int RawHitzone = 0, string ElementType = "", int ElementHitzone = 0, string BestStatus = "", string Source = "", string Verification = "Unverified", string Id = "", bool Large = true, int Hp = 0, List<MonsterHitzoneTable>? HitzoneTables = null);
 public record MonsterHitzoneTable(string Label, List<MonsterHitzonePart> Parts);
 public record MonsterHitzonePart(int Slot, string Name, int Cut, int Impact, int Shot, int Fire, int Water, int Ice, int Thunder, int Dragon, int Stun, int Exhaust);

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $publishDir = Join-Path $projectRoot 'release\win-x64'
-$zipPath = Join-Path $projectRoot 'release\MHGU-Forge-5.28-rc1-win-x64.zip'
+$zipPath = Join-Path $projectRoot 'release\MHGU-Forge-6.2-RC25-win-x64.zip'
 
 $sdks = & dotnet --list-sdks
 if (-not ($sdks | Where-Object { $_ -match '^10\.' })) {
@@ -19,6 +19,7 @@ try {
 } finally { Pop-Location }
 
 Copy-Item (Join-Path $projectRoot 'README.md') $publishDir
+Copy-Item (Join-Path $projectRoot 'ASSET-NOTICES.md') $publishDir
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 New-Item -ItemType Directory -Force -Path (Split-Path $zipPath) | Out-Null
 Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
